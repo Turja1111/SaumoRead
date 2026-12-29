@@ -2,7 +2,7 @@
 
 **Read. Annotate. Organize. Anywhere.**
 
-SaumoRead is a local-first PDF workspace built around a calm reading experience. This repository contains the first working web release: import real PDFs, read them with PDF.js, search selectable text, keep a small organized library, and resume where you left off. Imported files and library metadata stay in browser IndexedDB on this device.
+SaumoRead is a local-first Windows PDF workspace. It builds a native Windows installer and also offers an installable Progressive Web App (PWA). The desktop app reads local folders and watches for changes while SaumoRead is running. Documents are stored in IndexedDB in the app's local data partition and are not uploaded.
 
 ## What works today
 
@@ -13,21 +13,37 @@ SaumoRead is a local-first PDF workspace built around a calm reading experience.
 - Search and filter the local library, switch between grid and list layouts, and remove an item from the library.
 - Keep working offline after the first successful load; the app shell is cached by a service worker and imported PDFs remain in IndexedDB.
 - Responsive interface for desktop and smaller screens.
+- Select a local folder and recursively import PDFs, including subfolders. The Windows app uses a native recursive file watcher; the browser PWA rescans every 10 seconds while open.
+- Export a new PDF copy with a page rotated, removed, extracted, or reordered; merge multiple PDFs into a new file.
+- Install SaumoRead with the Windows setup installer, or install the PWA from Edge or Chrome.
+- Branded [SaumoRead logo](public/saumoread-logo.svg) and [app icon](public/icon.svg).
 
 ## Current limits
 
-This is an early web release, not the complete cross-platform product described in `SaumoRead_Project_Details.md`. It does not yet save annotations, notes, thumbnails, or edit PDF contents. It does not provide OCR, merge/split/export, cloud sync, accounts, Google Drive, OneDrive, or native Windows/Android packages. Browser storage has device and browser quota limits. Removing a PDF from the library deletes its local SaumoRead copy; it does not affect an original file outside the browser.
+This is an early desktop release, not the complete product described in `SaumoRead_Project_Details.md`. The installer is unsigned, so Windows may show an unknown-publisher prompt. PDF tools cover page operations and merging only: text/image editing, annotations, OCR, compression, password tools, and secure redaction are not implemented. Page transforms may not preserve advanced features such as forms, links, outlines, or embedded files.
+
+Folder monitoring is read-only and runs while SaumoRead is open. New and changed PDFs are imported/updated; deleted or renamed source files remain as local copies in the library. The PWA may need folder permission again after a browser restart.
 
 ## Requirements
 
 - Node.js 20.19+ (or 22.12+)
 - npm
 
+## Install on Windows
+
+Run `npm run app:build` to create `release/SaumoRead-Setup-0.2.0.exe`. Open the installer and follow the setup steps. It installs for the current user and can create Start Menu and desktop shortcuts. The installer is unsigned because this project does not have a code-signing certificate.
+
 ## Run locally
 
 ```bash
 npm install
 npm run dev
+```
+
+Run the native Windows app against the Vite development server with:
+
+```bash
+npm run app:dev
 ```
 
 Open the local URL printed by Vite. To create and preview a production build:
@@ -37,19 +53,24 @@ npm run build
 npm run preview
 ```
 
+To install the local production PWA, open the preview URL in Edge or Chrome and choose **Install SaumoRead** or **Install this site as an app** in the browser menu.
+
 ## Privacy and storage
 
-SaumoRead does not upload documents. The browser stores PDF blobs and library records in IndexedDB under the `saumoread-local` database. Clearing site data or using a different browser/device removes access to that local library. Do not use browser storage as the only copy of irreplaceable documents. No telemetry or remote account is configured.
+SaumoRead does not upload documents. PDF blobs and library records are stored in IndexedDB under the `saumoread-local` database in the app's local data partition. Clearing app data removes the local library. Do not use app storage as the only copy of irreplaceable documents. No telemetry or remote account is configured.
 
 ## Architecture
 
-- `src/App.tsx` — responsive library and PDF reader interface, user workflows, and PDF.js integration.
-- `src/storage.ts` — IndexedDB repository for document metadata and PDF blobs.
+- `src/App.tsx` — responsive library, PDF reader, folder scan, and PDF page tools.
+- `src/storage.ts` — IndexedDB repository for document metadata, PDF blobs, and selected folder handle.
+- `electron/` — native Windows desktop shell, recursive folder watcher, and isolated file access bridge.
 - `src/styles.css` — design tokens, responsive layout, and reader styles.
+- `src/desktop.css` — folder sync and PDF editor styles.
 - `public/sw.js` and `public/manifest.webmanifest` — cached app shell and installable web app metadata.
+- `public/saumoread-logo.svg` and `public/icon.svg` — logo and app icon.
 - `docs/` — architecture, data model, sync direction, security, and manual verification guide.
 
-The application uses React and TypeScript with Vite. Mozilla PDF.js parses, renders, and extracts selectable page text. Storage is isolated behind a small repository module. The web app is the only platform implemented and verified in this repository at this stage.
+The application uses React and TypeScript with Vite, packaged by Electron for Windows x64. Mozilla PDF.js parses, renders, and extracts selectable page text. `pdf-lib` handles page operations and merge exports. Storage is isolated behind a small repository module. macOS and Android installers are not built.
 
 ## Configuration
 
@@ -57,7 +78,7 @@ No credentials are needed. `.env.example` documents reserved public configuratio
 
 ## Development status
 
-Version `0.1.0` is a foundation milestone. See `CHANGELOG.md` for shipped scope and `SaumoRead_Project_Details.md` for the full product brief and roadmap. Contributions should keep file handling local-first, preserve original files, and avoid presenting unimplemented features as available.
+Version `0.2.0` adds native Windows packaging, folder watching, and page-level PDF tools. See `CHANGELOG.md` and `SaumoRead_Project_Details.md` for shipped scope and the full roadmap.
 
 ## License
 

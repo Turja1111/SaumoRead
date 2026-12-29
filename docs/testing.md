@@ -18,5 +18,9 @@ npm run build
 8. Remove an item from the library and confirm it no longer appears.
 9. Test a malformed or encrypted file and confirm the app shows an error without claiming it opened.
 10. Test at desktop and narrow viewport sizes, including keyboard focus and file-picker cancellation.
+11. In Edge/Chrome, choose a folder with PDFs at its root and in nested subfolders. Confirm the library and status count.
+12. Add a PDF while the app is open. Confirm it appears after a rescan. Change an existing PDF and confirm its local copy refreshes.
+13. Export rotated, extracted, removed, reordered, and merged PDFs. Check outputs in a separate viewer and confirm source files stay unchanged.
+14. Build and preview the production app, install it from Edge/Chrome, and launch it from the Windows shortcut after the first load.
 
 Web builds do not establish Windows or Android compatibility. Native target validation remains future work.

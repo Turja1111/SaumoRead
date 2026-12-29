@@ -5,11 +5,17 @@
 ```text
 React UI (src/App.tsx)
    ├── PDF.js display and text extraction
-   └── local repository interface (src/storage.ts)
-          └── Browser IndexedDB: document metadata + imported PDF Blob
+   ├── pdf-lib page tools
+   └── local repository (src/storage.ts)
+          └── IndexedDB: document metadata + imported PDF Blob
+
+Electron renderer (isolated preload bridge)
+   └── Electron main (electron/main.cjs)
+          ├── native folder chooser and recursive watcher
+          └── PDF file read IPC scoped to the selected folder
 ```
 
-The app treats the browser as the only supported platform for this milestone. UI actions call storage helpers rather than opening IndexedDB transactions throughout components. PDF.js is isolated to reader workflows. The original PDF outside the browser is not modified; imported bytes are stored as a browser-managed copy.
+The current app is packaged as an installable Windows x64 Electron application and also works as a PWA. UI actions call storage helpers rather than opening IndexedDB transactions throughout components. PDF.js handles reader workflows and `pdf-lib` handles new-copy page exports. Electron uses a context-isolated preload for the native folder chooser and watcher; Node integration stays disabled in the renderer. The original PDF outside the app is not modified; imported bytes are stored as a local copy.
 
 ## Important choices
 
@@ -18,6 +24,8 @@ The app treats the browser as the only supported platform for this milestone. UI
 - IndexedDB stores each PDF Blob together with the document record for this web milestone. Browser quotas and site-data clearing apply.
 - User-visible reading actions save locally immediately. There is no remote sync queue or cloud account configured.
 - Collection names are a small built-in set in this milestone; collection editing and nesting are not implemented.
+- A selected directory handle is persisted in IndexedDB. While the app is open, a 10-second scan imports new PDFs and updates changed local copies. The File System Access API has browser-specific support and permission behavior.
+- PDF tools export transformed copies. Not every advanced PDF feature is preserved in a transformed document.
 
 ## Next boundaries
 
