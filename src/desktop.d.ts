@@ -10,6 +10,10 @@ declare global {
       watchFolder: (path: string) => Promise<boolean>
       onFolderChanged: (callback: () => void) => () => void
       onFolderError: (callback: () => void) => () => void
+      checkForUpdates: () => Promise<{ status: string; message?: string }>
+      downloadUpdate: () => Promise<unknown>
+      installUpdate: () => Promise<void>
+      onUpdateStatus: (callback: (details: { status: string; message?: string; version?: string; percent?: number }) => void) => () => void
     }
   }
 }

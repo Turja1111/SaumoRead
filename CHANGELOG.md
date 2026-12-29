@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — In-app updates and clearer folder access
+
+- Added a prominent **Add folder** action to the main screen.
+- Added an in-app GitHub Releases check, download progress, and restart-to-update flow.
+- Added a Windows release workflow that publishes the installer and updater metadata from version tags.
+- Existing installed 0.2.x copies need this 0.3.0 installer once; later updates can be applied in-app.
+
 ## 0.2.0 — Installable PWA, folder monitoring, and PDF page tools
 
 - Added PWA install metadata, a Windows app icon, and a SaumoRead logo.

@@ -15,4 +15,12 @@ contextBridge.exposeInMainWorld('saumoDesktop', {
     ipcRenderer.on('folder:error', listener)
     return () => ipcRenderer.removeListener('folder:error', listener)
   },
+  checkForUpdates: () => ipcRenderer.invoke('update:check'),
+  downloadUpdate: () => ipcRenderer.invoke('update:download'),
+  installUpdate: () => ipcRenderer.invoke('update:install'),
+  onUpdateStatus: callback => {
+    const listener = (_event, details) => callback(details)
+    ipcRenderer.on('update:status', listener)
+    return () => ipcRenderer.removeListener('update:status', listener)
+  },
 })

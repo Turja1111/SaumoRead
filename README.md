@@ -16,6 +16,7 @@ SaumoRead is a local-first Windows PDF workspace. It builds a native Windows ins
 - Select a local folder and recursively import PDFs, including subfolders. The Windows app uses a native recursive file watcher; the browser PWA rescans every 10 seconds while open.
 - Export a new PDF copy with a page rotated, removed, extracted, or reordered; merge multiple PDFs into a new file.
 - Install SaumoRead with the Windows setup installer, or install the PWA from Edge or Chrome.
+- Use **Check for updates** in the sidebar to check GitHub Releases, download an available version, and restart to install it.
 - Branded [SaumoRead logo](public/saumoread-logo.svg) and [app icon](public/icon.svg).
 
 ## Current limits
@@ -31,7 +32,9 @@ Folder monitoring is read-only and runs while SaumoRead is open. New and changed
 
 ## Install on Windows
 
-Run `npm run app:build` to create `release/SaumoRead-Setup-0.2.0.exe`. Open the installer and follow the setup steps. It installs for the current user and can create Start Menu and desktop shortcuts. The installer is unsigned because this project does not have a code-signing certificate.
+Run `npm run app:build` to create `release/SaumoRead-Setup-0.3.0.exe`. Open the installer and follow the setup steps. It installs for the current user and can create Start Menu and desktop shortcuts. The installer is unsigned because this project does not have a code-signing certificate.
+
+In the installed app, **Check for updates** looks for a newer GitHub Release. Choose **Download**, then **Restart & update** after the download finishes. Future releases are built and published by `.github/workflows/release.yml` when a `v*` version tag is pushed. The first installer that contains the updater must be installed manually once; later releases can update in-app.
 
 ## Run locally
 

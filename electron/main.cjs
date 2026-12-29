@@ -1,4 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain } = require('electron')
+const { autoUpdater } = require('electron-updater')
 const fs = require('node:fs/promises')
 const nativeFs = require('node:fs')
 const path = require('node:path')
@@ -7,6 +8,21 @@ let mainWindow
 let folderWatcher
 let watchedFolder
 let scanTimer
+
+autoUpdater.autoDownload = false
+autoUpdater.autoInstallOnAppQuit = false
+autoUpdater.allowPrerelease = false
+
+function sendUpdateStatus(status, details = {}) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('update:status', { status, ...details })
+}
+
+autoUpdater.on('checking-for-update', () => sendUpdateStatus('checking', { message: 'Checking GitHub for SaumoRead updates…' }))
+autoUpdater.on('update-available', info => sendUpdateStatus('available', { version: info.version, message: `Version ${info.version} is ready to download.` }))
+autoUpdater.on('update-not-available', info => sendUpdateStatus('current', { version: info.version, message: 'SaumoRead is up to date.' }))
+autoUpdater.on('download-progress', progress => sendUpdateStatus('downloading', { percent: Math.round(progress.percent), message: `Downloading update · ${Math.round(progress.percent)}%` }))
+autoUpdater.on('update-downloaded', info => sendUpdateStatus('downloaded', { version: info.version, message: `Version ${info.version} is ready to install.` }))
+autoUpdater.on('error', error => sendUpdateStatus('error', { message: error.message || 'Update check failed.' }))
 
 async function scanPdfFolder(root) {
   const files = []
@@ -92,6 +108,16 @@ app.whenReady().then(() => {
     watchFolder(root)
     return true
   })
+  ipcMain.handle('update:check', async () => {
+    if (!app.isPackaged) return { status: 'development', message: 'Updates are available in the installed app.' }
+    await autoUpdater.checkForUpdates()
+    return { status: 'checking' }
+  })
+  ipcMain.handle('update:download', async () => {
+    await autoUpdater.downloadUpdate()
+    return true
+  })
+  ipcMain.handle('update:install', () => autoUpdater.quitAndInstall(false, true))
   createWindow()
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow() })
 })

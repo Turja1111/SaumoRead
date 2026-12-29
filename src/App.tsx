@@ -33,6 +33,9 @@ export default function App() {
   const [pageOrder, setPageOrder] = useState('')
   const [pageRange, setPageRange] = useState('')
   const [installReady, setInstallReady] = useState(false)
+  const [updateStatus, setUpdateStatus] = useState('idle')
+  const [updateMessage, setUpdateMessage] = useState('')
+  const [updatePercent, setUpdatePercent] = useState(0)
   const fileRef = useRef<HTMLInputElement>(null)
   const mergeRef = useRef<HTMLInputElement>(null)
   const installPrompt = useRef<Event | null>(null)
@@ -106,6 +109,16 @@ export default function App() {
     const listener = (event: Event) => { event.preventDefault(); installPrompt.current = event; setInstallReady(true) }
     window.addEventListener('beforeinstallprompt', listener)
     return () => window.removeEventListener('beforeinstallprompt', listener)
+  }, [])
+
+  useEffect(() => {
+    const desktop = window.saumoDesktop
+    if (!desktop) return
+    return desktop.onUpdateStatus(details => {
+      setUpdateStatus(details.status)
+      setUpdateMessage(details.message || '')
+      if (typeof details.percent === 'number') setUpdatePercent(details.percent)
+    })
   }, [])
 
   const filtered = useMemo(() => {
@@ -254,6 +267,26 @@ export default function App() {
     installPrompt.current = null; setInstallReady(false)
   }
 
+  const checkUpdates = async () => {
+    const desktop = window.saumoDesktop
+    if (!desktop) { await installApp(); return }
+    setUpdateStatus('checking'); setUpdateMessage('Checking GitHub for updates…')
+    try {
+      const result = await desktop.checkForUpdates()
+      if (result.status === 'development') { setUpdateStatus('development'); setUpdateMessage(result.message || 'Updates are available in the installed app.'); return }
+      setUpdateStatus(result.status)
+    } catch (error) {
+      setUpdateStatus('error'); setUpdateMessage(error instanceof Error ? error.message : 'Update check failed.')
+    }
+  }
+
+  const downloadUpdate = async () => {
+    try { setUpdateStatus('downloading'); await window.saumoDesktop?.downloadUpdate() }
+    catch (error) { setUpdateStatus('error'); setUpdateMessage(error instanceof Error ? error.message : 'Could not download the update.') }
+  }
+
+  const installUpdate = async () => { await window.saumoDesktop?.installUpdate() }
+
   function parsePageSelection(value: string, total: number): number[] {
     const indexes = new Set<number>()
     for (const item of value.split(',').map(part => part.trim()).filter(Boolean)) {
@@ -285,7 +318,7 @@ export default function App() {
         <NavItem icon={<Folder/>} label="Collections" active={view === 'collections'} onClick={() => { void leaveReader(); setView('collections') }}/>
       </nav>
       <div className="sidebar-section"><div className="nav-label">YOUR COLLECTIONS <button className="tiny-plus" onClick={() => setToast('Choose a document to add it to a collection')}>+</button></div>{collections.map(c => <button className="collection-link" key={c.name} onClick={() => { setFilter(c.name); setView('library'); void leaveReader() }}><span className={`collection-dot ${c.color}`}/>{c.name}<span className="collection-count">{documents.filter(d => d.collection === c.name).length || ''}</span></button>)}</div>
-      <div className="sidebar-bottom"><div className="local-card"><span className="local-icon"><Check size={13}/></span><div><b>Stored on this device</b><span>Your library is private & local</span></div></div><button className="settings-link" onClick={() => void installApp()}><Settings2 size={17}/> {installReady ? 'Install SaumoRead' : 'Install app'}</button><div className="profile"><div className="avatar">S</div><div><b>Saumik</b><span>Personal library</span></div><MoreHorizontal size={18}/></div></div>
+      <div className="sidebar-bottom"><div className="local-card"><span className="local-icon"><Check size={13}/></span><div><b>Stored on this device</b><span>Your library is private & local</span></div></div><button className="settings-link" onClick={() => void checkUpdates()}><Settings2 size={17}/> {window.saumoDesktop ? 'Check for updates' : installReady ? 'Install SaumoRead' : 'Install app'}</button><div className="profile"><div className="avatar">S</div><div><b>Saumik</b><span>Personal library</span></div><MoreHorizontal size={18}/></div></div>
     </aside>
 
     <main className="main-area">
@@ -296,7 +329,7 @@ export default function App() {
         <footer className="reader-footer"><div className="footer-left"><button className="icon-button" title="Zoom out" onClick={() => setZoom(v => Math.max(.5, v - .1))}><ZoomOut size={16}/></button><span>{Math.round(zoom * 100)}%</span><button className="icon-button" title="Zoom in" onClick={() => setZoom(v => Math.min(2.1, v + .1))}><ZoomIn size={16}/></button></div><div className="page-controls"><button className="icon-button" disabled={page <= 1} onClick={() => setPage(v => Math.max(1, v - 1))}><ChevronLeft size={17}/></button><span>Page <input aria-label="Page number" value={page} onChange={e => setPage(Math.max(1, Math.min(pageCount || 1, Number(e.target.value) || 1)))}/> of {pageCount || '—'}</span><button className="icon-button" disabled={page >= pageCount} onClick={() => setPage(v => Math.min(pageCount, v + 1))}><ChevronRight size={17}/></button></div><div className="footer-right"><span className="save-indicator"><span/> Progress saved</span></div></footer>
       </section> : <>
         <header className="topbar"><div className="breadcrumb">Workspace <span>/</span> <b>{view === 'home' ? 'Home' : view === 'favorites' ? 'Favorites' : view === 'collections' ? 'Collections' : 'Library'}</b></div><div className="top-actions"><button className="top-search" onClick={() => document.getElementById('library-search')?.focus()}><Search size={15}/><span>Search your library</span><kbd>⌘ K</kbd></button><div className="top-avatar">S</div></div></header>
-        <div className="content-scroll"><div className="page-heading"><div><div className="eyebrow">YOUR PERSONAL READING SPACE</div><h1>{title}</h1><p>{view === 'home' ? 'Pick up where you left off, or make space for something new.' : view === 'library' ? `${documents.length} ${documents.length === 1 ? 'document' : 'documents'} in your library` : view === 'favorites' ? 'The documents you want close at hand.' : 'A thoughtful place for every topic.'}</p></div><button className="primary-button" onClick={() => fileRef.current?.click()}><FilePlus2 size={16}/> Add a document</button></div>
+        <div className="content-scroll"><div className="page-heading"><div><div className="eyebrow">YOUR PERSONAL READING SPACE</div><h1>{title}</h1><p>{view === 'home' ? 'Pick up where you left off, or make space for something new.' : view === 'library' ? `${documents.length} ${documents.length === 1 ? 'document' : 'documents'} in your library` : view === 'favorites' ? 'The documents you want close at hand.' : 'A thoughtful place for every topic.'}</p></div><div className="heading-buttons"><button className="folder-heading-button" onClick={() => void selectFolder()}><FolderSync size={15}/> Add folder</button><button className="primary-button" onClick={() => fileRef.current?.click()}><FilePlus2 size={16}/> Add a document</button></div></div>
         {view === 'home' && <>
           {continueReading ? <section className="continue-card"><div className="continue-copy"><div className="section-kicker"><span className="live-dot"/> PICK UP WHERE YOU LEFT OFF</div><h2>{continueReading.name.replace(/\.pdf$/i, '')}</h2><p>Continue your reading journey right where you left it.</p><div className="continue-meta"><span><FileText size={14}/>{continueReading.pageCount || '—'} pages</span><span><Bookmark size={14}/>Page {continueReading.page || 1}</span></div><button className="continue-button" onClick={() => void openDocument(continueReading)}>Continue reading <ChevronRight size={16}/></button></div><div className="continue-art"><div className="art-glow"/><div className="book-shape"><div className="book-ridge"/><div className="book-title">{continueReading.name.replace(/\.pdf$/i, '').slice(0, 30)}</div><div className="book-lines"><i/><i/><i/><i/></div></div><div className="art-spark spark-one">✳</div><div className="art-spark spark-two">✦</div><div className="art-page">{continueReading.page || 1}</div></div></section> : <section className="welcome-card"><div className="welcome-symbol"><BookOpen size={24}/></div><div><h2>Your next good read starts here.</h2><p>Import a PDF and it will be saved privately on this device.</p></div><button className="continue-button" onClick={() => fileRef.current?.click()}>Import your first PDF <ChevronRight size={16}/></button><div className="welcome-spark">✦</div></section>}
           <section className="collections-section"><div className="section-header"><div><div className="eyebrow">A PLACE FOR EVERYTHING</div><h2>Your collections</h2></div><button className="text-button" onClick={() => setView('collections')}>View all <ChevronRight size={15}/></button></div><div className="collection-cards">{collections.map((c, i) => <button className="collection-card" key={c.name} onClick={() => { setFilter(c.name); setView('library') }}><span className={`collection-card-icon ${c.color}`}><Folder size={19}/></span><span className="collection-card-name">{c.name}</span><span className="collection-card-count">{documents.filter(d => d.collection === c.name).length} documents</span><span className="collection-card-arrow"><ChevronRight size={16}/></span><div className={`collection-decoration dec-${i}`}/></button>)}</div></section>
@@ -312,7 +345,8 @@ export default function App() {
     </main>
     <input ref={fileRef} className="hidden-input" type="file" accept="application/pdf,.pdf" multiple onChange={e => { void importFiles(e.target.files); e.currentTarget.value = '' }}/>
     <input ref={mergeRef} className="hidden-input" type="file" accept="application/pdf,.pdf" multiple onChange={e => { void exportEdit('merge', e.target.files); e.currentTarget.value = '' }}/>
-    {editOpen && opened && <div className="modal-shade" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setEditOpen(false) }}><section className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title"><div className="edit-modal-head"><div><div className="eyebrow">SAFE PDF WORKSPACE</div><h2 id="edit-title">Edit pages</h2></div><button className="icon-button" aria-label="Close" onClick={() => setEditOpen(false)}><X size={18}/></button></div><p className="edit-modal-intro">Every action exports a new PDF copy. Your library file stays unchanged.</p><div className="edit-tool-grid"><button className="edit-tool" onClick={() => void exportEdit('rotate')}><span className="edit-tool-icon">↻</span><b>Rotate this page</b><small>Turn page {page} clockwise</small></button><button className="edit-tool" onClick={() => void exportEdit('delete')}><span className="edit-tool-icon">−</span><b>Remove this page</b><small>Export a copy without page {page}</small></button><button className="edit-tool" onClick={() => void exportEdit('merge')}><span className="edit-tool-icon">＋</span><b>Merge PDFs</b><small>Choose more PDFs to combine</small></button></div><label className="edit-field"><span>Extract pages</span><input placeholder="Example: 1, 3-5, 8" value={pageRange} onChange={e => setPageRange(e.target.value)}/><button onClick={() => void exportEdit('extract')}>Export selected pages</button></label><label className="edit-field"><span>Reorder all pages</span><input placeholder={`Example: 2,1,3 (all ${pageCount} pages)`} value={pageOrder} onChange={e => setPageOrder(e.target.value)}/><button onClick={() => void exportEdit('reorder')}>Export reordered PDF</button></label><div className="edit-modal-note"><FileText size={15}/><span>Page operations use a local PDF library. Some advanced PDF features like forms, links, or embedded files may not survive a transformed export.</span></div></section></div>}
+    {editOpen && opened && <div className="modal-shade" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) setEditOpen(false) }}><section className="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-title"><div className="edit-modal-head"><div><div className="eyebrow">SAFE PDF WORKSPACE</div><h2 id="edit-title">Edit pages</h2></div><button className="icon-button" aria-label="Close" onClick={() => setEditOpen(false)}><X size={18}/></button></div><p className="edit-modal-intro">Every action exports a new PDF copy. Your library file stays unchanged.</p><div className="edit-tool-grid"><button className="edit-tool" onClick={() => void exportEdit('rotate')}><span className="edit-tool-icon">↻</span><b>Rotate this page</b><small>Turn page {page} clockwise</small></button><button className="edit-tool" onClick={() => void exportEdit('delete')}><span className="edit-tool-icon">−</span><b>Remove this page</b><small>Export a copy without page {page}</small></button><button className="edit-tool" onClick={() => mergeRef.current?.click()}><span className="edit-tool-icon">＋</span><b>Merge PDFs</b><small>Choose more PDFs to combine</small></button></div><label className="edit-field"><span>Extract pages</span><input placeholder="Example: 1, 3-5, 8" value={pageRange} onChange={e => setPageRange(e.target.value)}/><button onClick={() => void exportEdit('extract')}>Export selected pages</button></label><label className="edit-field"><span>Reorder all pages</span><input placeholder={`Example: 2,1,3 (all ${pageCount} pages)`} value={pageOrder} onChange={e => setPageOrder(e.target.value)}/><button onClick={() => void exportEdit('reorder')}>Export reordered PDF</button></label><div className="edit-modal-note"><FileText size={15}/><span>Page operations use a local PDF library. Some advanced PDF features like forms, links, or embedded files may not survive a transformed export.</span></div></section></div>}
+    {updateStatus !== 'idle' && <div className="update-notice" role="status"><div className="update-notice-copy"><b>{updateStatus === 'checking' ? 'Checking for updates' : updateStatus === 'available' ? 'Update available' : updateStatus === 'downloading' ? 'Downloading update' : updateStatus === 'downloaded' ? 'Ready to update' : updateStatus === 'current' ? 'You’re up to date' : updateStatus === 'development' ? 'Development build' : 'Update check failed'}</b><span>{updateMessage}</span>{updateStatus === 'downloading' && <div className="update-progress"><i style={{ width: `${updatePercent}%` }}/></div>}</div>{updateStatus === 'available' && <button onClick={() => void downloadUpdate()}>Download</button>}{updateStatus === 'downloaded' && <button onClick={() => void installUpdate()}>Restart & update</button>}{updateStatus === 'error' && <button onClick={() => void checkUpdates()}>Retry</button>}<button className="update-close" aria-label="Dismiss" onClick={() => setUpdateStatus('idle')}><X size={15}/></button></div>}
     {toast && <div className="toast"><Check size={15}/>{toast}<button onClick={() => setToast('')}><X size={14}/></button></div>}
   </div>
 
