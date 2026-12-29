@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.1 — Published update feed
+
+- Configured GitHub Releases as published releases so installed apps can discover updates.
+- Added this release as the first public in-app update feed.
+
 ## 0.3.0 — In-app updates and clearer folder access
 
 - Added a prominent **Add folder** action to the main screen.

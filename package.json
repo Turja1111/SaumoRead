@@ -1,7 +1,7 @@
 {
   "name": "saumoread",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A local-first PDF reading workspace for Windows",
   "author": "Saumik Das",
   "type": "module",
@@ -66,6 +66,6 @@
       "createStartMenuShortcut": true,
       "shortcutName": "SaumoRead"
     },
-    "publish": { "provider": "github", "owner": "Turja1111", "repo": "SaumoRead" }
+    "publish": { "provider": "github", "owner": "Turja1111", "repo": "SaumoRead", "releaseType": "release" }
   }
 }
