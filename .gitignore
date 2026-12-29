@@ -1,6 +1,7 @@
 node_modules/
 dist/
 release/
+SaumoRead-Setup-*.exe
 .env
 .env.*.local
 *.log
